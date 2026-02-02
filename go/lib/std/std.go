@@ -13,29 +13,28 @@ func printLua(L *lua.LState) int {
 	return 0
 }
 
-// Global variable to track sleep state
-var sleeping bool
+func setIntervalLua(L *lua.LState) int {
+	// Get the function and interval from Lua
+	fn := L.ToFunction(1)
+	ms := L.ToInt(2)
 
-func sleepLua(L *lua.LState) int {
-	ms := L.ToInt(-1)
-
-	sleeping = true
-	js.Global().Call("setTimeout", js.FuncOf(func(this js.Value, args []js.Value) any {
-		sleeping = false
+	// Create a JS interval that calls back into Lua
+	intervalId := js.Global().Call("setInterval", js.FuncOf(func(this js.Value, args []js.Value) any {
+		L.CallByParam(lua.P{
+			Fn:      fn,
+			NRet:    0,
+			Protect: true,
+		})
 		return nil
 	}), ms)
 
-	// Spin wait but yield frequently
-	for sleeping {
-		js.Global().Call("queueMicrotask", js.FuncOf(func(this js.Value, args []js.Value) any {
-			return nil
-		}))
-	}
+	// Store the interval ID so we can clear it later
+	js.Global().Set("_lastInterval", intervalId)
 
 	return 0
 }
 
 func Load(L *lua.LState) {
 	L.SetGlobal("print", L.NewFunction(printLua))
-	L.SetGlobal("sleep", L.NewFunction(sleepLua))
+	L.SetGlobal("setInterval", L.NewFunction(setIntervalLua))
 }

@@ -9,21 +9,7 @@
         <script src="scripts/wasm_exec.js"></script>
         <script src="scripts/handler.js"></script>
         <script>
-            const go = new Go();
-            fetch("LuaPad.wasm")
-                .then((response) => response.arrayBuffer())
-                .then((bytes) =>
-                    WebAssembly.instantiate(bytes, go.importObject),
-                )
-                .then((result) => {
-                    go.run(result.instance);
-                    console.log("WASM Loaded");
-                })
-                .catch((err) => {
-                    console.error("Error loading WebAssembly:", err);
-                    document.getElementById("errordiv").textContent =
-                        "Error: " + err;
-                });
+            fetchWasm();
         </script>
     </head>
     <body>
@@ -33,7 +19,16 @@
         <script>
             var editor = ace.edit("editor");
             editor.setTheme("ace/theme/gruvbox");
-            editor.setMode("ace/mode/lua");
+            editor.session.setMode("ace/mode/lua");
+            editor.setValue(`require("draw")
+x = 0
+function animate()
+    draw:ClearScreen()
+    x = x + 1
+    draw:FillRect(x, 50, 100, 100, "orange")
+end
+setInterval(animate, 1000/30)  -- 30 FPS`);
+            editor.clearSelection();
         </script>
         <button onclick="runClick()">Run</button>
         <button onclick="stopClick()">Stop</button>
@@ -43,8 +38,8 @@
         #drawspace {
             background: #ffffff;
             border: 3px dotted black;
-            width: 640px;
-            height: 480px;
+            width: 600px;
+            height: 600px;
         }
         #editor {
             width: 500px;

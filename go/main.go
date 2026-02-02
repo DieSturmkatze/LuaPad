@@ -14,10 +14,8 @@ import (
 )
 
 var L *lua.LState
-var done = make(chan struct{})
 
 func main() {
-
 	js.Global().Set("runLua", js.FuncOf(runLua))
 	js.Global().Set("stopLua", js.FuncOf(stopLua))
 	fmt.Println("Loaded WASM")
